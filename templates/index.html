@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PyroGuard AI — ANN Smoke Detection Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="main-content">
+    <!-- OVERVIEW -->
+    <section id="overview" class="tab-section active">
+      <div class="header">
+        <h1>PyroGuard AI — <span>IoT Smoke Detection</span></h1>
+        <p>Klasifikasi Biner Bahaya Asap & Api menggunakan Artificial Neural Network (ANN) berbasis data telemetri sensor IoT (Kaggle).</p>
+      </div>
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Akurasi Model</div>
+          <div class="kpi-value cyan">{{ metrics.accuracy }}%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Precision</div>
+          <div class="kpi-value blue">{{ metrics.precision }}%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Recall</div>
+          <div class="kpi-value yellow">{{ metrics.recall }}%</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">F1-Score</div>
+          <div class="kpi-value pink">{{ metrics.f1_score }}%</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Kurva Pembelajaran (Training vs Validation)</h3>
+        <img src="{{ url_for('static', filename='images/learning_curves.png') }}" alt="Learning Curves" class="plot-img">
+      </div>
+    </section>
+
+    <!-- SIMULATOR -->
+    <section id="simulator" class="tab-section">
+      <div class="header">
+        <h1>Simulasi Prediksi Real-Time (ANN)</h1>
+        <p>Masukkan pembacaan sensor IoT untuk menguji forward propagation ANN secara langsung di browser.</p>
+      </div>
+      <div class="card">
+        <form id="predict-form">
+          <div class="form-grid">
+            <div class="input-group"><label>Temperature (°C)</label><input type="number" step="0.1" id="Temperature_C" value="22.5" required></div>
+            <div class="input-group"><label>Humidity (%)</label><input type="number" step="0.1" id="Humidity_pct" value="49.0" required></div>
+            <div class="input-group"><label>TVOC (ppb)</label><input type="number" step="1" id="TVOC_ppb" value="320" required></div>
+            <div class="input-group"><label>eCO2 (ppm)</label><input type="number" step="1" id="eCO2_ppm" value="440" required></div>
+            <div class="input-group"><label>Raw H2</label><input type="number" step="1" id="Raw_H2" value="13080" required></div>
+            <div class="input-group"><label>Raw Ethanol</label><input type="number" step="1" id="Raw_Ethanol" value="20050" required></div>
+            <div class="input-group"><label>Pressure (hPa)</label><input type="number" step="0.01" id="Pressure_hPa" value="939.1" required></div>
+            <div class="input-group"><label>PM1.0</label><input type="number" step="0.1" id="PM1_0" value="1.1" required></div>
+            <div class="input-group"><label>PM2.5</label><input type="number" step="0.1" id="PM2_5" value="1.3" required></div>
+            <div class="input-group"><label>Jam Telemetri (0-23)</label><input type="number" min="0" max="23" id="hour" value="14" required></div>
+          </div>
+          <button type="submit" class="btn-primary">Jalankan Prediksi ANN</button>
+          <button type="button" class="btn-secondary" onclick="setPreset('safe')">Preset Aman</button>
+          <button type="button" class="btn-secondary" onclick="setPreset('danger')">Preset Bahaya</button>
+        </form>
+        <div id="result-box" class="result-box" style="display:none;">
+          <div>
+            <h2 id="res-label">-</h2>
+            <p id="res-prob" style="color:#8b949e;margin-top:4px;">-</p>
+          </div>
+          <div id="res-cyclic" style="font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#8b949e;">-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="analytics" class="tab-section">
+      <div class="header">
+        <h1>Evaluasi Model & Confusion Matrix</h1>
+        <p>Analisis performa pada Test Set ({{ metrics.test_samples }} sampel) serta distribusi kelas dataset.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Confusion Matrix</h3>
+          <img src="{{ url_for('static', filename='images/confusion_matrix.png') }}" alt="Confusion Matrix" class="plot-img">
+        </div>
+        <div class="card">
+          <h3>Distribusi Kelas Dataset</h3>
+          <img src="{{ url_for('static', filename='images/class_distribution.png') }}" alt="Class Distribution" class="plot-img">
+        </div>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE -->
+    <section id="architecture" class="tab-section">
+      <div class="header">
+        <h1>Arsitektur Jaringan Saraf (ANN)</h1>
+        <p>Struktur layer Sequential yang dilatih dengan Optimizer Adam, Binary Cross-Entropy, dan StandardScaler.</p>
+      </div>
+      <div class="card">
+        <h3>Aliran Forward Propagation</h3>
+        <div class="arch-flow">
+          <div class="layer-node"><h4>Input Layer</h4><p>{{ arch[0] }} Neuron<br>(Scaled + Cyclic)</p></div>
+          <div class="layer-node"><h4>Hidden 1</h4><p>{{ arch[1] }} Neuron<br>ReLU</p></div>
+          <div class="layer-node"><h4>Hidden 2</h4><p>{{ arch[2] }} Neuron<br>ReLU + Dropout</p></div>
+          <div class="layer-node"><h4>Hidden 3</h4><p>{{ arch[3] }} Neuron<br>ReLU + Dropout</p></div>
+          <div class="layer-node" style="border-color:#f72585;"><h4>Output Layer</h4><p>{{ arch[4] }} Neuron<br>Sigmoid (0/1)</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="sidebar">
+    <div>
+      <div class="brand">🔥 Pyro<span>Guard</span> AI</div>
+      <div class="brand-sub">ANN • TA-11 • Vercel Ready</div>
+      <ul class="nav-links">
+        <li><button class="nav-btn active" data-tab="overview">📊 Dashboard & Kurva</button></li>
+        <li><button class="nav-btn" data-tab="simulator">⚡ Simulasi Prediksi</button></li>
+        <li><button class="nav-btn" data-tab="analytics">🎯 Evaluasi Model</button></li>
+        <li><button class="nav-btn" data-tab="architecture">🧠 Arsitektur ANN</button></li>
+      </ul>
+    </div>
+    <div class="profile-card">
+      <strong>Sigit Miraj Permana</strong>
+      NIM: 301240037<br>
+      Teknik Informatika — UNIBBA<br>
+      Pembelajaran Mesin (Sem. 5)
+    </div>
+  </aside>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

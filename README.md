@@ -1,4 +1,4 @@
-# PyroGuard AI — TA-11 Artificial Neural Network (ANN)
+# PyroGuard AI — TA-08 Artificial Neural Network (ANN)
 
 Studi kasus anti-mainstream dari Kaggle: **Smoke Detection Dataset (IoT)** (`https://www.kaggle.com/datasets/deepcontractor/smoke-detection-dataset`).
 
